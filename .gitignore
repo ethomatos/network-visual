@@ -27,3 +27,6 @@ dist-ssr
 .env.local
 .env.*.local
 datadog-app.local.json
+
+# Local working notes, not for the repo
+HANDOVER.md
