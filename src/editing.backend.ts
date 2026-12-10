@@ -52,7 +52,8 @@ async function currentEditor(): Promise<{ id: string; label: string } | null> {
     return isEditor ? { id: user.id, label: user.email || user.name || user.id } : null;
 }
 
-async function requireEditor(): Promise<{ id: string; label: string }> {
+// Throws unless the viewer is a listed editor. Other backends use it too.
+export async function assertEditor(): Promise<{ id: string; label: string }> {
     const editor = await currentEditor();
     if (!editor) {
         throw new Error('Only Network Visual editors can make changes.');
@@ -82,7 +83,7 @@ export async function assignDeviceSite(deviceId: string, siteKey: string): Promi
     if (!DEVICE_ID_PATTERN.test(deviceId) || !SITE_KEY_PATTERN.test(key)) {
         throw new Error('Invalid device or site.');
     }
-    const editor = await requireEditor();
+    const editor = await assertEditor();
 
     // Only existing sites and real devices, so a bad call cannot add junk rows.
     const sites = await readTable(SITES_TABLE);
@@ -131,7 +132,7 @@ export async function clearDeviceSite(deviceId: string): Promise<void> {
     if (!DEVICE_ID_PATTERN.test(deviceId)) {
         throw new Error('Invalid device.');
     }
-    await requireEditor();
+    await assertEditor();
     const tableId = await tableIdFor(ASSIGNMENTS_TABLE);
     if (!tableId) {
         throw new Error(`The ${ASSIGNMENTS_TABLE} Reference Table was not found.`);

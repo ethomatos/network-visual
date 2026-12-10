@@ -429,6 +429,7 @@ function App() {
                     setSelectedSite(null);
                     setSelectedDevice(device);
                 }}
+                canEdit={canEdit}
             />
             <InterfacesPanel device={selectedDevice} onClose={() => setSelectedDevice(null)} />
             {canEdit && (

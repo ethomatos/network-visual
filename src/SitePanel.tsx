@@ -11,34 +11,20 @@ import { Text } from '@datadog/druids/typography/Text';
 import type { DeviceSummary } from './networkDevices.backend';
 import { PieChart } from './PieChart';
 import { buildSlices, buildStatusSlices, useChartTheme } from './pieSlices';
+import { datadogOrigin } from './datadogOrigin';
+import { SiteCaseButton } from './SiteCaseButton';
 import { SiteMetrics } from './SiteMetrics';
 import { HEALTH_LABELS, type DeviceAlert, type SiteGroup } from './siteGroups';
 import { deviceStatusLevel } from './status';
-
-// The Datadog page that hosts the app, so monitor links open in the same
-// org. Falls back to the US1 app when the host cannot be read.
-function datadogOrigin(): string {
-    const candidates = [window.location.ancestorOrigins?.[0], document.referrer];
-    for (const candidate of candidates) {
-        try {
-            const origin = candidate ? new URL(candidate).origin : '';
-            if (/^https:\/\/[\w.-]+\.(datadoghq\.(com|eu)|ddog-gov\.com)$/.test(origin)) {
-                return origin;
-            }
-        } catch {
-            // Not a URL. Try the next one.
-        }
-    }
-    return 'https://app.datadoghq.com';
-}
 
 type SitePanelProps = {
     site: SiteGroup | null;
     onClose: () => void;
     onSelectDevice: (device: DeviceSummary) => void;
+    canEdit: boolean;
 };
 
-export function SitePanel({ site, onClose, onSelectDevice }: SitePanelProps) {
+export function SitePanel({ site, onClose, onSelectDevice, canEdit }: SitePanelProps) {
     const theme = useChartTheme();
     const devices = useMemo(() => site?.devices ?? [], [site]);
 
@@ -145,6 +131,7 @@ export function SitePanel({ site, onClose, onSelectDevice }: SitePanelProps) {
                         ? `${[site.city, site.country].filter(Boolean).join(', ')} | ${devices.length} ${devices.length === 1 ? 'device' : 'devices'} | ${HEALTH_LABELS[site.health]}`
                         : ''}
                 </Text>
+                {site && canEdit ? <SiteCaseButton key={site.name} site={site} /> : null}
                 <Spacing as="div" marginBottom="lg">
                     <Grid columns={3} gap="md">
                         {pies.map((pie) => (

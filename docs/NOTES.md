@@ -38,6 +38,10 @@ The write features. A published Datadog App runs as its author, so a write from 
 
 Site assignments go to the Reference Table `network_visual_device_sites`, one row per device: `device_id`, `site_key`, `assigned_by`, `assigned_at`. The backend accepts only an existing site key and a real NDM device. Undo deletes the row. NDM device tags are never changed. Writes use the V2 row actions `upsertRowsV2` and `deleteRowsV2`, which take the table ID and the row ID (the device ID). The older `upsertRows` and `deleteRows` failed with "no action registered".
 
+### `src/cases.backend.ts` and `src/SiteCaseButton.tsx`
+
+Editors see an Open case button in the site panel. After a confirmation, the backend creates a case in the Case Management project "Network Visual" (key NETVIS). The page sends only the site name. The backend rebuilds the site from the same data the map uses, then writes the case: a title with the site and its health, a description with the active alerts, unreachable devices, devices with interfaces down, and a link to the dashboard, and a priority (P2 for an unreachable device or a monitor in Alert, P3 for interfaces down or Warn, P4 otherwise). The panel then links to the new case, built on the Datadog site that hosts the app (`src/datadogOrigin.ts`), because the URL the API returns points at app.datadoghq.com.
+
 ### `src/AssignSitesPanel.tsx`
 
 The editor panel opened by Assign sites. A Device picker, a Site picker and an Assign button sit above the list of unmapped devices, and the assignments made in the app are listed with an Undo button. Every change asks for confirmation first. The pickers are outside the table because a DRUIDS Table does not re-render its cells when outside state changes, so a picker inside a cell lost its value.
