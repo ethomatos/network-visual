@@ -60,7 +60,7 @@ It also matches monitor groups to devices. SNMP monitors name a device by its IP
 
 Draws the map as plain SVG. The world outline is the public domain Natural Earth data from the `world-atlas` package, bundled with the app, so the map makes no requests to outside tile servers. `d3-geo` turns latitude and longitude into map positions with the Natural Earth projection. The map is cropped to the populated latitudes, so Antarctica does not take space.
 
-Buttons above the map zoom it to World, North America, Europe, or Asia Pacific. Zooming moves sites apart but keeps the bubble sizes, so close sites such as London and Paris separate. A region view shows only the sites inside that region's longitude and latitude bounds. North America stands in for the Americas because every site there is in North America.
+Buttons above the map zoom it to World, North America, South America, Europe, or Asia Pacific. Zooming moves sites apart but keeps the bubble sizes, so close sites such as London and Paris separate. A region view shows only the sites inside that region's longitude and latitude bounds.
 
 A site with active alerts gets a pulsing ring in the alert color, named in the legend and in the bubble's label. Viewers who ask their system for less motion see a still ring.
 

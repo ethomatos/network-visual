@@ -41,11 +41,12 @@ const LAND_PATH = path(land) ?? '';
 const BORDER_PATH = path(borders) ?? '';
 
 // Regions the map can zoom to, as longitude and latitude bounds.
-type Region = 'world' | 'northAmerica' | 'europe' | 'asiaPacific';
+type Region = 'world' | 'northAmerica' | 'southAmerica' | 'europe' | 'asiaPacific';
 
 const REGIONS: { value: Region; label: string; bounds: [[number, number], [number, number]] | null }[] = [
     { value: 'world', label: 'World', bounds: null },
     { value: 'northAmerica', label: 'North America', bounds: [[-135, 10], [-55, 60]] },
+    { value: 'southAmerica', label: 'South America', bounds: [[-95, -56], [-30, 13]] },
     { value: 'europe', label: 'Europe', bounds: [[-25, 34], [45, 70]] },
     { value: 'asiaPacific', label: 'Asia Pacific', bounds: [[60, -48], [180, 55]] },
 ];
