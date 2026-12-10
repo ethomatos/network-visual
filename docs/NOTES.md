@@ -14,7 +14,7 @@ The dashboard can set Vendor and Device type through template variables on `devi
 
 ## Where the site locations come from
 
-NDM devices do not carry coordinates. Many carry a site name instead, in a `geolocation` tag, the device location, or a `location` tag. The app takes the first of those that is set, in that order, and calls it the device's site key.
+NDM devices do not carry coordinates. Many carry a site name instead, in a `geolocation` tag, the device location, a `location` tag, or a `site_name` tag. The app takes the first of those that is set, in that order, and calls it the device's site key.
 
 The Datadog Reference Table `network_visual_sites` turns site keys into places. Each row has a `site_key`, the `site_name` of the bubble it belongs to, a `city`, a `country`, and a `latitude` and `longitude` in decimal degrees. Several keys can share one bubble, for example `nyc`, `nyc-dc4`, and `times-square` all belong to New York.
 

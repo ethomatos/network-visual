@@ -63,9 +63,12 @@ function tagValue(tags: string[], key: string): string {
 }
 
 // The geolocation tag is the most specific site name NDM devices carry. Fall
-// back to the device location, then to a location tag.
+// back to the device location, then to a location tag, then to the site_name
+// tag that integrations such as Aruba Central set.
 function siteKeyFor(tags: string[], location: string): string {
-    return (tagValue(tags, 'geolocation') || location || tagValue(tags, 'location')).trim().toLowerCase();
+    return (tagValue(tags, 'geolocation') || location || tagValue(tags, 'location') || tagValue(tags, 'site_name'))
+        .trim()
+        .toLowerCase();
 }
 
 function uniqueSorted(values: string[]): string[] {
