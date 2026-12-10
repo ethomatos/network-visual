@@ -11,6 +11,7 @@ import { Text } from '@datadog/druids/typography/Text';
 import type { DeviceSummary } from './networkDevices.backend';
 import { PieChart } from './PieChart';
 import { buildSlices, buildStatusSlices, useChartTheme } from './pieSlices';
+import { SiteMetrics } from './SiteMetrics';
 import { HEALTH_LABELS, type SiteGroup } from './siteGroups';
 import { deviceStatusLevel } from './status';
 
@@ -104,6 +105,7 @@ export function SitePanel({ site, onClose, onSelectDevice }: SitePanelProps) {
                         ))}
                     </Grid>
                 </Spacing>
+                {site ? <SiteMetrics devices={devices} /> : null}
                 <Table
                     data={devices}
                     columns={columns}

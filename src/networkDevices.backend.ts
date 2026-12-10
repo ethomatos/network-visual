@@ -29,6 +29,9 @@ export type DeviceSummary = {
     // Key into the network_visual_sites Reference Table. Empty when the
     // device carries no site information at all.
     siteKey: string;
+    // How NDM collects the device. Only 'snmp' devices report the snmp.if*
+    // interface metrics that the site charts use.
+    integration: string;
     status: string;
     interfaces: InterfaceCounts;
 };
@@ -109,6 +112,7 @@ export async function getNetworkDevices(filters: DeviceFilters): Promise<Devices
             ipAddress: attributes.ip_address ?? '',
             location: attributes.location ?? '',
             siteKey: siteKeyFor(attributes.tags ?? [], attributes.location ?? ''),
+            integration: attributes.integration ?? '',
             status: attributes.status ?? 'unknown',
             interfaces: {
                 up: counts.up ?? 0,

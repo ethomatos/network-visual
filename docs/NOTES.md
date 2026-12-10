@@ -42,7 +42,15 @@ Nearby sites such as London and Paris would sit on top of each other, so overlap
 
 ### `src/SitePanel.tsx`
 
-The side panel for one site: three pies and the list of its devices.
+The side panel for one site: three pies, the site charts, and the list of its devices.
+
+### `src/SiteMetrics.tsx`
+
+Native Datadog charts for one site, drawn with `DatadogVisualization` from `@datadog/apps-frontend`. They show bandwidth used in and out, interface errors and discards, and the five busiest interfaces. On a dashboard they follow the time picker, through the dashboard input's `timeframe`. Outside a dashboard they show the past hour.
+
+The charts need no backend code of our own. The package ships a backend function that runs each chart query through Datadog's public query actions.
+
+Only devices that NDM polls over SNMP report the `snmp.if*` metrics, so the charts cover those devices and say how many API integration devices they leave out. A site with no SNMP devices, such as Boston, says so in place of the charts. Each query covers at most 50 devices.
 
 ### `src/App.tsx`
 
@@ -56,5 +64,5 @@ The page. It loads devices and sites, applies the Site filter and search in the 
 
 - **Credentials.** The dev server uses the API and application keys in the shell, so load the keys for the org you want first. The application key needs **Actions API Access** for the backend and **Apps** to upload.
 - **The Reference Table lives in one org.** It was created in the Demo org. Another org needs its own `network_visual_sites` table, or the map shows no sites.
-- **Unmapped devices.** In the Demo org on Dec 2, 2026, 52 of 133 devices had no matching row: values such as `East`, `West`, and `SITE_101`, and 31 devices with no site at all.
+- **Unmapped devices.** In the Demo org on Dec 9, 2026, 5 of 133 devices had no matching row: `SITE_101`, `santi-office`, and 1 device with no site at all.
 - **Map packages.** `d3-geo`, `topojson-client`, and `world-atlas` are pinned to exact versions in `package.json`.
