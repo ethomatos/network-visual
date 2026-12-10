@@ -3,5 +3,7 @@
   "datadogSite": "datadoghq.com",
   "id": "f67a48bf-bf86-432c-a426-8db6351b4b60",
   "name": "Network Visual",
-  "tags": []
+  "tags": [
+    "datadog_demo_keep:true"
+  ]
 }
