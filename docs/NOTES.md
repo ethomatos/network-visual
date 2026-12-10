@@ -14,7 +14,7 @@ The dashboard can set Vendor and Device type through template variables on `devi
 
 ## Where the site locations come from
 
-NDM devices do not carry coordinates. Many carry a site name instead, in a `geolocation` tag, the device location, a `location` tag, or a `site_name` tag. The app takes the first of those that is set, in that order, and calls it the device's site key.
+NDM devices do not carry coordinates. Many carry a site name instead, in a `geolocation` tag, the device location, a `location` tag, or a `site_name` tag. The app takes the first of those that is set, in that order, and calls it the device's site key. A site assigned in the app (see `editing.backend.ts`) takes priority over all of them.
 
 The Datadog Reference Table `network_visual_sites` turns site keys into places. Each row has a `site_key`, the `site_name` of the bubble it belongs to, a `city`, a `country`, and a `latitude` and `longitude` in decimal degrees. Several keys can share one bubble, for example `nyc`, `nyc-dc4`, and `times-square` all belong to New York.
 
@@ -31,6 +31,16 @@ Reads the `network_visual_sites` Reference Table through `@datadog/action-catalo
 Reads the monitors that count for the map from the Reference Table `network_visual_monitors` (columns `monitor_id` and `label`). Then it asks Datadog for the groups of those monitors that are in Alert or Warn, up to 500 groups. The app refreshes this every minute.
 
 Many SEs share the Demo org and its monitors, so only the listed monitors make a site pulse. Showing every network monitor would flag almost every site. To change the list, edit the table rows in Datadog. No redeploy is needed, and nobody's monitors are changed.
+
+### `src/editing.backend.ts`
+
+The write features. A published Datadog App runs as its author, so a write from the dashboard is recorded as the author whoever clicks. To keep that safe, only users listed in the Reference Table `network_visual_editors` (by Datadog user ID) may write. The backend finds the viewer with `getInitiatingUser()` from `@datadog/apps-backend/user` and checks the list on every write, and the page shows the write buttons only to editors.
+
+Site assignments go to the Reference Table `network_visual_device_sites`, one row per device: `device_id`, `site_key`, `assigned_by`, `assigned_at`. The backend accepts only an existing site key and a real NDM device. Undo deletes the row. NDM device tags are never changed. Writes use the V2 row actions `upsertRowsV2` and `deleteRowsV2`, which take the table ID and the row ID (the device ID). The older `upsertRows` and `deleteRows` failed with "no action registered".
+
+### `src/AssignSitesPanel.tsx`
+
+The editor panel opened by Assign sites. A Device picker, a Site picker and an Assign button sit above the list of unmapped devices, and the assignments made in the app are listed with an Undo button. Every change asks for confirmation first. The pickers are outside the table because a DRUIDS Table does not re-render its cells when outside state changes, so a picker inside a cell lost its value.
 
 ### `src/networkDevices.backend.ts`
 

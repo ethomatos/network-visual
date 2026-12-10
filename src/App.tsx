@@ -9,6 +9,8 @@ import { StatusPill } from '@datadog/druids/pills/StatusPill';
 import { Table, type CellProps, type TableColumn } from '@datadog/druids/table/Table';
 import { Text } from '@datadog/druids/typography/Text';
 
+import { AssignSitesPanel, type AssignedDevice } from './AssignSitesPanel';
+import { getEditorStatus, getSiteAssignments } from './editing.backend';
 import { InterfacesPanel } from './InterfacesPanel';
 import { VendorPanel } from './VendorPanel';
 import { getFilterOptions, getNetworkDevices, type DeviceSummary } from './networkDevices.backend';
@@ -82,6 +84,7 @@ function App() {
     const [search, setSearch] = useState('');
     const [selectedDevice, setSelectedDevice] = useState<DeviceSummary | null>(null);
     const [selectedVendor, setSelectedVendor] = useState<string | null>(null);
+    const [isAssigning, setIsAssigning] = useState(false);
 
     const devicesQuery = useQuery({
         queryKey: ['devices', filters.vendors, filters.deviceTypes],
@@ -111,7 +114,43 @@ function App() {
         refetchInterval: 60 * 1000,
     });
 
-    const loadedDevices = useMemo(() => devicesQuery.data?.devices ?? [], [devicesQuery.data]);
+    // Only editors listed in network_visual_editors see the write features.
+    // The backend checks again on every write.
+    const editorQuery = useQuery({
+        queryKey: ['editor'],
+        queryFn: () => getEditorStatus(),
+        staleTime: 5 * 60 * 1000,
+    });
+    const canEdit = editorQuery.data?.canEdit === true;
+
+    // Site assignments made in the app take priority over the device's own
+    // site value.
+    const assignmentsQuery = useQuery({
+        queryKey: ['assignments'],
+        queryFn: () => getSiteAssignments(),
+        staleTime: 60 * 1000,
+    });
+    const assignmentByDevice = useMemo(
+        () => new Map((assignmentsQuery.data ?? []).map((row) => [row.deviceId, row])),
+        [assignmentsQuery.data],
+    );
+
+    const loadedDevices = useMemo(
+        () =>
+            (devicesQuery.data?.devices ?? []).map((device) => {
+                const assignment = assignmentByDevice.get(device.id);
+                return assignment ? { ...device, siteKey: assignment.siteKey } : device;
+            }),
+        [devicesQuery.data, assignmentByDevice],
+    );
+    const assignedDevices = useMemo<AssignedDevice[]>(
+        () =>
+            loadedDevices.flatMap((device) => {
+                const assignment = assignmentByDevice.get(device.id);
+                return assignment ? [{ device, assignment }] : [];
+            }),
+        [loadedDevices, assignmentByDevice],
+    );
     const sites = useMemo(() => sitesQuery.data?.sites ?? [], [sitesQuery.data]);
 
     // Site name for each device, or null when its site key has no row.
@@ -298,6 +337,18 @@ function App() {
                             {`${unmapped.length} ${unmapped.length === 1 ? 'device has' : 'devices have'} no mapped site and ${unmapped.length === 1 ? 'is' : 'are'} not on the map. Pick Site: Unmapped below to list them.`}
                         </Text>
                     )}
+                    {!isLoading && canEdit && (
+                        <Spacing as="div" marginTop="xs">
+                            <Button
+                                label="Assign sites"
+                                isTitleCased={false}
+                                onClick={() => {
+                                    setSelectedSite(null);
+                                    setIsAssigning(true);
+                                }}
+                            />
+                        </Spacing>
+                    )}
                     {isTruncated && (
                         <Text as="p" size="sm" variant="secondary" marginTop="xs">
                             {`${total} devices match. Showing the first ${loadedDevices.length}.`}
@@ -380,6 +431,15 @@ function App() {
                 }}
             />
             <InterfacesPanel device={selectedDevice} onClose={() => setSelectedDevice(null)} />
+            {canEdit && (
+                <AssignSitesPanel
+                    isOpen={isAssigning}
+                    onClose={() => setIsAssigning(false)}
+                    unmapped={unmapped}
+                    assigned={assignedDevices}
+                    sites={sites}
+                />
+            )}
             <VendorPanel vendor={selectedVendor} onClose={() => setSelectedVendor(null)} />
         </Spacing>
     );
