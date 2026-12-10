@@ -5,7 +5,8 @@ import type { GeometryCollection, Topology } from 'topojson-specification';
 import { Text } from '@datadog/druids/typography/Text';
 import world from 'world-atlas/countries-110m.json';
 
-import { HEALTH_COLORS, HEALTH_LABELS, type SiteGroup, type SiteHealth } from './siteGroups';
+import type { AlertLevel } from './monitors.backend';
+import { ALERT_COLORS, ALERT_LABELS, HEALTH_COLORS, HEALTH_LABELS, type SiteGroup, type SiteHealth } from './siteGroups';
 
 // The world outline is bundled with the app (Natural Earth, public domain),
 // so the map makes no requests to outside tile servers.
@@ -45,6 +46,10 @@ const SURFACE = {
 
 // The DRUIDS body font. SVG text does not inherit it on its own.
 const MAP_FONT = '"NotoSans", "Lucida Grande", "Lucida Sans Unicode", Arial, sans-serif';
+
+// Viewers who ask for less motion get a still ring instead of a pulse.
+const prefersReducedMotion =
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
 const MIN_RADIUS = 7;
 const MAX_RADIUS = 26;
@@ -102,7 +107,7 @@ export function WorldMap({ groups, selected, onSelect, theme }: WorldMapProps) {
         <section aria-label="Sites map">
             <Text as="p" size="sm" variant="secondary" marginBottom="xs">
                 {focus
-                    ? `${focus.name}: ${focus.devices.length} ${focus.devices.length === 1 ? 'device' : 'devices'}, ${focus.interfacesDown} interfaces down, ${focus.unreachable} unreachable`
+                    ? `${focus.name}: ${focus.devices.length} ${focus.devices.length === 1 ? 'device' : 'devices'}, ${focus.interfacesDown} interfaces down, ${focus.unreachable} unreachable${focus.alerts.length > 0 ? `, ${focus.alerts.length} active ${focus.alerts.length === 1 ? 'alert' : 'alerts'}` : ''}`
                     : 'Hover a site for details. Click it to open the site.'}
             </Text>
             <svg
@@ -122,7 +127,7 @@ export function WorldMap({ groups, selected, onSelect, theme }: WorldMapProps) {
                             key={group.name}
                             role="button"
                             tabIndex={0}
-                            aria-label={`${group.name}, ${group.devices.length} devices, ${HEALTH_LABELS[group.health]}`}
+                            aria-label={`${group.name}, ${group.devices.length} devices, ${HEALTH_LABELS[group.health]}${group.alertLevel ? `, ${ALERT_LABELS[group.alertLevel]}` : ''}`}
                             onMouseEnter={() => setHovered(group.name)}
                             onMouseLeave={() => setHovered(null)}
                             onClick={() => onSelect(group.name)}
@@ -134,6 +139,34 @@ export function WorldMap({ groups, selected, onSelect, theme }: WorldMapProps) {
                             }}
                             style={{ cursor: 'pointer' }}
                         >
+                            {group.alertLevel && (
+                                <circle
+                                    cx={x}
+                                    cy={y}
+                                    r={radius + 5}
+                                    fill="none"
+                                    stroke={ALERT_COLORS[group.alertLevel]}
+                                    strokeWidth={3}
+                                    pointerEvents="none"
+                                >
+                                    {!prefersReducedMotion && (
+                                        <>
+                                            <animate
+                                                attributeName="r"
+                                                values={`${radius + 3};${radius + 11};${radius + 3}`}
+                                                dur="1.8s"
+                                                repeatCount="indefinite"
+                                            />
+                                            <animate
+                                                attributeName="stroke-opacity"
+                                                values="1;0.15;1"
+                                                dur="1.8s"
+                                                repeatCount="indefinite"
+                                            />
+                                        </>
+                                    )}
+                                </circle>
+                            )}
                             {/* Invisible hit area larger than the mark. */}
                             <circle cx={x} cy={y} r={radius + 6} fill="transparent" />
                             <circle
@@ -174,6 +207,22 @@ export function WorldMap({ groups, selected, onSelect, theme }: WorldMapProps) {
                         />
                         <Text as="span" size="sm">
                             {HEALTH_LABELS[health]}
+                        </Text>
+                    </span>
+                ))}
+                {(Object.keys(ALERT_COLORS) as AlertLevel[]).map((level) => (
+                    <span key={level} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <span
+                            aria-hidden
+                            style={{
+                                width: 8,
+                                height: 8,
+                                borderRadius: 6,
+                                border: `2px solid ${ALERT_COLORS[level]}`,
+                            }}
+                        />
+                        <Text as="span" size="sm">
+                            {`Ring: ${ALERT_LABELS[level]}`}
                         </Text>
                     </span>
                 ))}

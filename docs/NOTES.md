@@ -26,6 +26,12 @@ To put more devices on the map, add rows to the table in Datadog under Reference
 
 Reads the `network_visual_sites` Reference Table through `@datadog/action-catalog/dd/reference_tables`. It finds the table by name, reads up to 1,000 rows, and skips rows without a key or with coordinates outside the valid range, so a bad row never lands at 0,0.
 
+### `src/monitors.backend.ts`
+
+Reads the monitors that count for the map from the Reference Table `network_visual_monitors` (columns `monitor_id` and `label`). Then it asks Datadog for the groups of those monitors that are in Alert or Warn, up to 500 groups. The app refreshes this every minute.
+
+Many SEs share the Demo org and its monitors, so only the listed monitors make a site pulse. Showing every network monitor would flag almost every site. To change the list, edit the table rows in Datadog. No redeploy is needed, and nobody's monitors are changed.
+
 ### `src/networkDevices.backend.ts`
 
 The same device backend as network-devices, plus the `siteKey` for each device.
@@ -34,15 +40,19 @@ The same device backend as network-devices, plus the `siteKey` for each device.
 
 Groups devices into one bubble per site name and works out each site's health. Also holds the health colors and labels.
 
+It also matches monitor groups to devices. SNMP monitors name a device by its IP in `snmp_device`. IPs repeat across sites for the API integration devices, so that match only looks at SNMP devices. Other monitors name a device by `device_hostname`. A site whose devices have any group in Alert gets a red ring. One with only Warn groups gets a yellow ring.
+
 ### `src/WorldMap.tsx`
 
 Draws the map as plain SVG. The world outline is the public domain Natural Earth data from the `world-atlas` package, bundled with the app, so the map makes no requests to outside tile servers. `d3-geo` turns latitude and longitude into map positions with the Natural Earth projection. The map is cropped to the populated latitudes, so Antarctica does not take space.
+
+A site with active alerts gets a pulsing ring in the alert color, named in the legend and in the bubble's label. Viewers who ask their system for less motion see a still ring.
 
 Nearby sites such as London and Paris would sit on top of each other, so overlapping bubbles are pushed apart by a few pixels. Bubble area, not radius, grows with device count. Each bubble is a keyboard focusable button with a full text label.
 
 ### `src/SitePanel.tsx`
 
-The side panel for one site: three pies, the site charts, and the list of its devices.
+The side panel for one site: three pies, the site's active alerts with a link to each monitor, the site charts, and the list of its devices.
 
 ### `src/SiteMetrics.tsx`
 

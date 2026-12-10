@@ -15,6 +15,7 @@ import { getFilterOptions, getNetworkDevices, type DeviceSummary } from './netwo
 import { useChartTheme } from './pieSlices';
 import { groupDevices, type SiteGroup } from './siteGroups';
 import { SitePanel } from './SitePanel';
+import { getActiveAlerts } from './monitors.backend';
 import { getSites } from './sites.backend';
 import { deviceStatusLevel } from './status';
 import { useDeviceFilters } from './useDeviceFilters';
@@ -102,6 +103,14 @@ function App() {
         staleTime: 5 * 60 * 1000,
     });
 
+    // Alert states change often, so refresh them every minute.
+    const alertsQuery = useQuery({
+        queryKey: ['alerts'],
+        queryFn: () => getActiveAlerts(),
+        staleTime: 60 * 1000,
+        refetchInterval: 60 * 1000,
+    });
+
     const loadedDevices = useMemo(() => devicesQuery.data?.devices ?? [], [devicesQuery.data]);
     const sites = useMemo(() => sitesQuery.data?.sites ?? [], [sitesQuery.data]);
 
@@ -126,7 +135,9 @@ function App() {
         });
     }, [loadedDevices, siteNameByKey, site, search]);
 
-    const { groups, unmapped } = useMemo(() => groupDevices(devices, sites), [devices, sites]);
+    const alerts = useMemo(() => alertsQuery.data?.alerts ?? [], [alertsQuery.data]);
+    const { groups, unmapped } = useMemo(() => groupDevices(devices, sites, alerts), [devices, sites, alerts]);
+    const sitesWithAlerts = groups.filter((group) => group.alertLevel !== null).length;
     const openSite: SiteGroup | null = groups.find((group) => group.name === selectedSite) ?? null;
 
     const interfacesDown = devices.reduce((sum, device) => sum + device.interfaces.down, 0);
@@ -248,11 +259,21 @@ function App() {
                     <Text as="p" size="md" weight="bold" marginBottom="md">
                         {isLoading
                             ? 'Loading network devices…'
-                            : `${devices.length} ${devices.length === 1 ? 'device' : 'devices'}. ${interfacesDown} of ${interfacesTotal} interfaces down.`}
+                            : `${devices.length} ${devices.length === 1 ? 'device' : 'devices'}. ${interfacesDown} of ${interfacesTotal} interfaces down.${sitesWithAlerts > 0 ? ` ${sitesWithAlerts} ${sitesWithAlerts === 1 ? 'site has' : 'sites have'} active alerts.` : ''}`}
                     </Text>
                     {sitesQuery.data && !sitesQuery.data.tableFound && (
                         <Text as="p" size="sm" variant="secondary" marginBottom="sm">
                             The network_visual_sites Reference Table was not found, so no sites can be placed.
+                        </Text>
+                    )}
+                    {alertsQuery.data && !alertsQuery.data.tableFound && (
+                        <Text as="p" size="sm" variant="secondary" marginBottom="sm">
+                            The network_visual_monitors Reference Table was not found, so no alerts are shown.
+                        </Text>
+                    )}
+                    {alertsQuery.isError && (
+                        <Text as="p" size="sm" variant="secondary" marginBottom="sm">
+                            Unable to load monitor alerts. Check the dev server terminal for the backend error.
                         </Text>
                     )}
                     {sitesQuery.isError && (
